@@ -1,0 +1,699 @@
+/* Premium Dark Theme Overrides */
+
+body,
+.app {
+    background-color: var(--color-gray-50);
+    background-image:
+        radial-gradient(circle at 10% 20%, rgba(129, 140, 248, 0.05), transparent 30%),
+        radial-gradient(circle at 90% 80%, rgba(192, 132, 252, 0.05), transparent 30%);
+    color: var(--color-gray-900);
+}
+
+.card,
+.stat-card,
+.balance-card,
+.member-card:not(.active),
+.summary-section,
+table,
+th,
+td,
+.matrix-table,
+.settlement-matrix-table,
+.expense-table {
+    background: var(--color-secondary) !important;
+    color: white !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.table-container {
+    background: var(--color-secondary);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+th,
+td,
+.card-header,
+tr {
+    border-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+.matrix-cell {
+    background: rgba(255, 255, 255, 0.02) !important;
+}
+
+.matrix-cell.has-debt {
+    background: rgba(239, 68, 68, 0.1) !important;
+    color: #fca5a5 !important;
+}
+
+input,
+select,
+textarea {
+    background: rgba(15, 17, 26, 0.5) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    color: white !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: var(--color-primary) !important;
+    box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.15) !important;
+}
+
+.modal-content {
+    background: var(--color-secondary) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5) !important;
+    color: white !important;
+}
+
+.modal-header h2 {
+    color: white !important;
+}
+
+.modal-header {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.payment-details,
+.detail-row {
+    background: rgba(255, 255, 255, 0.03) !important;
+    color: white !important;
+}
+
+.empty-state {
+    background: transparent !important;
+}
+
+.sidebar {
+    background: var(--color-secondary) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.sidebar-item.active {
+    background: rgba(129, 140, 248, 0.15) !important;
+    border-color: rgba(129, 140, 248, 0.3) !important;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+span,
+div {
+    color: inherit;
+}
+
+.stats-grid .stat-card {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+/* Fix text colors */
+.stat-content h3,
+.card h2,
+.member-name {
+    color: white !important;
+}
+
+.qr-count {
+    color: white !important;
+    background: rgba(255, 255, 255, 0.2) !important;
+}
+
+.member-card {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3) !important;
+}
+
+.btn-secondary {
+    background: rgba(255, 255, 255, 0.05) !important;
+    color: white !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* ============================================
+   PAYMENT TRACKING - Dark Mode Fixes
+   ============================================ */
+
+.payment-tracking-item {
+    background: var(--color-secondary) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.payment-tracking-item:hover {
+    border-color: var(--color-primary) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4) !important;
+}
+
+.payment-item-header {
+    border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.payment-item-header h3 {
+    color: white !important;
+}
+
+.payment-payer {
+    background: rgba(129, 140, 248, 0.08) !important;
+    border-left-color: var(--color-primary) !important;
+    color: rgba(255, 255, 255, 0.85) !important;
+}
+
+.payment-payer strong {
+    color: white !important;
+}
+
+.payment-member-item,
+.payment-member-item.unpaid {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.payment-member-item.paid {
+    background: rgba(16, 185, 129, 0.08) !important;
+    border-color: rgba(16, 185, 129, 0.3) !important;
+}
+
+.payment-member-item.is-payer {
+    background: rgba(129, 140, 248, 0.08) !important;
+    border-color: rgba(129, 140, 248, 0.3) !important;
+}
+
+.payment-member-name {
+    color: white !important;
+}
+
+.payment-member-amount {
+    color: rgba(255, 255, 255, 0.7) !important;
+}
+
+.payment-date {
+    color: rgba(255, 255, 255, 0.5) !important;
+}
+
+.progress-text {
+    color: rgba(255, 255, 255, 0.6) !important;
+}
+
+.progress-bar-large,
+.progress-bar-bg,
+.progress-bar-container {
+    background: rgba(255, 255, 255, 0.1) !important;
+}
+
+.payment-total {
+    color: var(--color-primary) !important;
+}
+
+/* ============================================
+   ADD ITEMS (EXPENSE FORM) - Dark Mode Fixes
+   ============================================ */
+
+.quick-nav-tags {
+    background: var(--color-secondary) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.quick-nav-tags h3 {
+    color: rgba(255, 255, 255, 0.5) !important;
+}
+
+.nav-tag {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: rgba(255, 255, 255, 0.8) !important;
+}
+
+.nav-tag:hover {
+    background: var(--color-primary) !important;
+    border-color: var(--color-primary) !important;
+    color: white !important;
+}
+
+.member-section {
+    background: var(--color-secondary) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.member-section:hover {
+    border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+.section-header {
+    border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.section-header h3 {
+    color: white !important;
+}
+
+.item-container {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.item-container:hover {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border-color: var(--color-primary) !important;
+    box-shadow: var(--shadow) !important;
+}
+
+.split-selection {
+    border-top-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.split-label {
+    color: rgba(255, 255, 255, 0.7) !important;
+}
+
+.checkbox-label {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    color: rgba(255, 255, 255, 0.85) !important;
+}
+
+.checkbox-label:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: var(--color-primary) !important;
+}
+
+.checkbox-label:has(input:checked) {
+    background: rgba(129, 140, 248, 0.1) !important;
+    border-color: var(--color-primary) !important;
+}
+
+.checkbox-label span {
+    color: rgba(255, 255, 255, 0.85) !important;
+}
+
+.checkbox-label input[type="checkbox"]:checked + span {
+    color: var(--color-primary-light) !important;
+}
+
+.checkbox-label .split-amount {
+    background: rgba(16, 185, 129, 0.15) !important;
+    color: #6ee7b7 !important;
+}
+
+button.secondary {
+    background: rgba(255, 255, 255, 0.07) !important;
+    color: rgba(255, 255, 255, 0.85) !important;
+    border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+button.secondary:hover {
+    background: rgba(255, 255, 255, 0.12) !important;
+    border-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+/* ============================================
+   ARCHIVE - Dark Mode Fixes
+   ============================================ */
+
+.transaction-item {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.transaction-item:hover {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border-color: rgba(129, 140, 248, 0.35) !important;
+    box-shadow: var(--shadow-md) !important;
+}
+
+.transaction-details h3 {
+    color: white !important;
+}
+
+.meta-item {
+    color: rgba(255, 255, 255, 0.6) !important;
+}
+
+.meta-item strong {
+    color: rgba(255, 255, 255, 0.9) !important;
+}
+
+.transaction-breakdown {
+    color: rgba(255, 255, 255, 0.5) !important;
+    border-top-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.transaction-amount {
+    color: var(--color-primary) !important;
+}
+
+.reverse-btn {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(255, 255, 255, 0.15) !important;
+    color: rgba(255, 255, 255, 0.7) !important;
+}
+
+.reverse-btn:hover {
+    background: rgba(245, 158, 11, 0.1) !important;
+    border-color: rgba(245, 158, 11, 0.4) !important;
+    color: #fbbf24 !important;
+}
+
+.member-summary-card {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.member-summary-card h3 {
+    color: white !important;
+}
+
+.summary-label {
+    color: rgba(255, 255, 255, 0.55) !important;
+}
+
+.summary-value {
+    color: white !important;
+}
+
+.archive-controls .filter-group,
+.filter-controls .filter-group {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.archive-controls .filter-group:focus-within,
+.filter-controls .filter-group:focus-within {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: var(--color-primary) !important;
+}
+
+.filter-group label {
+    color: rgba(255, 255, 255, 0.7) !important;
+}
+
+.date-input {
+    background: rgba(15, 17, 26, 0.5) !important;
+    border-color: rgba(255, 255, 255, 0.2) !important;
+    color: white !important;
+}
+
+.date-input:focus {
+    background: rgba(15, 17, 26, 0.7) !important;
+    border-color: var(--color-primary) !important;
+}
+
+/* ============================================
+   SUMMARY / PERSON SUMMARY - Dark Mode Fixes
+   ============================================ */
+
+.summary-card {
+    background: var(--color-secondary) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.summary-content h3 {
+    color: rgba(255, 255, 255, 0.6) !important;
+}
+
+.summary-content .amount {
+    color: white !important;
+}
+
+.summary-content small {
+    color: rgba(255, 255, 255, 0.5) !important;
+}
+
+.member-card {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.member-card:hover {
+    border-color: var(--color-primary) !important;
+}
+
+.member-card.selected {
+    background: rgba(129, 140, 248, 0.1) !important;
+    border-color: var(--color-primary) !important;
+}
+
+.member-info h3 {
+    color: white !important;
+}
+
+.member-stats {
+    color: rgba(255, 255, 255, 0.6) !important;
+}
+
+.member-stats .stat strong {
+    color: rgba(255, 255, 255, 0.9) !important;
+}
+
+.member-balance {
+    border-top-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.filter-btn {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    color: rgba(255, 255, 255, 0.75) !important;
+}
+
+.filter-btn:hover {
+    border-color: var(--color-primary) !important;
+    background: rgba(129, 140, 248, 0.1) !important;
+}
+
+.filter-btn.active {
+    background: var(--color-primary) !important;
+    color: white !important;
+    border-color: var(--color-primary) !important;
+}
+
+/* ============================================
+   SETTLEMENT SUMMARY - Dark Mode Fixes
+   ============================================ */
+
+.settlement-transaction {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.settlement-transaction:hover {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border-color: var(--color-primary) !important;
+}
+
+.settlement-amount-large {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(129, 140, 248, 0.35) !important;
+    color: var(--color-primary) !important;
+}
+
+.settlement-person strong {
+    color: white !important;
+}
+
+.person-label {
+    color: rgba(255, 255, 255, 0.5) !important;
+}
+
+.settlement-row {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.settlement-row:hover {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border-color: var(--color-primary) !important;
+}
+
+.settlement-item {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.settlement-item p {
+    color: rgba(255, 255, 255, 0.7) !important;
+}
+
+.settlement-item strong {
+    color: white !important;
+}
+
+.balance-item {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.balance-item:hover {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border-color: rgba(129, 140, 248, 0.35) !important;
+}
+
+.balance-info .member-name {
+    color: white !important;
+}
+
+.simplified-settlements {
+    background: rgba(255, 255, 255, 0.03) !important;
+}
+
+.settlement-legend {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border-left-color: var(--color-primary) !important;
+}
+
+.legend-item {
+    color: rgba(255, 255, 255, 0.7) !important;
+}
+
+/* ============================================
+   MISC / SHARED - Dark Mode Fixes
+   ============================================ */
+
+.loading-overlay {
+    background: var(--color-secondary) !important;
+    color: white !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.loading-overlay p {
+    color: rgba(255, 255, 255, 0.85) !important;
+}
+
+.loading-spinner {
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    border-top-color: var(--color-primary) !important;
+}
+
+.stat-box {
+    background: var(--color-secondary) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.stat-details h4 {
+    color: rgba(255, 255, 255, 0.6) !important;
+}
+
+.stat-number {
+    color: white !important;
+}
+
+.stat-description {
+    color: rgba(255, 255, 255, 0.5) !important;
+}
+
+.qr-code-item {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.qr-code-item:hover {
+    border-color: var(--color-primary) !important;
+}
+
+.qr-item-header h3 {
+    color: white !important;
+}
+
+.search-box-full {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.search-box-full:focus-within {
+    border-color: var(--color-primary) !important;
+}
+
+.search-clear-btn {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: rgba(255, 255, 255, 0.6) !important;
+}
+
+.search-clear-btn:hover {
+    background: rgba(255, 255, 255, 0.15) !important;
+    color: white !important;
+}
+
+.toggle-filters {
+    background: rgba(255, 255, 255, 0.05) !important;
+}
+
+.toggle-btn {
+    color: rgba(255, 255, 255, 0.6) !important;
+}
+
+.toggle-btn.active {
+    background: rgba(255, 255, 255, 0.1) !important;
+    color: var(--color-primary) !important;
+}
+
+.filter-group.clickable {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.filter-group.clickable:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+.filter-group.clickable:focus-within {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: var(--color-primary) !important;
+}
+
+.payment-btn.custom {
+    background: rgba(129, 140, 248, 0.1) !important;
+    color: var(--color-primary-light) !important;
+    border-color: rgba(129, 140, 248, 0.35) !important;
+}
+
+.payment-btn.custom:hover {
+    background: var(--color-primary) !important;
+    color: white !important;
+}
+
+.card-header {
+    border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.load-more-container {
+    border-top-color: rgba(255, 255, 255, 0.08) !important;
+    background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.1)) !important;
+}
+
+.qr-add-form {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border-radius: var(--radius-lg);
+}
+
+/* All Items action buttons */
+.items-page .edit-btn,
+.items-page .delete-btn {
+    color: rgba(255, 255, 255, 0.85) !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+.items-page .edit-btn:hover {
+    color: #7dd3fc !important;
+    background: rgba(14, 116, 144, 0.2) !important;
+    border-color: rgba(125, 211, 252, 0.35) !important;
+}
+
+.items-page .delete-btn:hover {
+    color: #fca5a5 !important;
+    background: rgba(239, 68, 68, 0.2) !important;
+    border-color: rgba(252, 165, 165, 0.35) !important;
+}
+
+.items-page .action-buttons .edit-btn svg,
+.items-page .action-buttons .delete-btn svg {
+    stroke: currentColor !important;
+}

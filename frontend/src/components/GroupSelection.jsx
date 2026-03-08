@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Users, Lock, Plus, ArrowRight, UserPlus, Activity } from 'lucide-react'
+import { Users, Lock, Plus, ArrowRight, Wallet, Sparkles, CreditCard, Activity } from 'lucide-react'
 import './GroupSelection.css'
 
 function GroupSelection({ onGroupSelect }) {
@@ -50,7 +50,6 @@ function GroupSelection({ onGroupSelect }) {
       const data = await response.json()
 
       if (response.ok && data.success) {
-        // Store group info in localStorage
         localStorage.setItem('currentGroup', JSON.stringify(data.group))
         onGroupSelect(data.group)
       } else {
@@ -88,34 +87,29 @@ function GroupSelection({ onGroupSelect }) {
     <div className="group-selection-container">
       {!selectedGroup ? (
         <div className="groups-view">
-          <div className="view-header">
-            <div className="header-content">
-              <h1>UtangPH</h1>
-              <p>Select a group to manage expenses</p>
+          
+          <div className="hero-section">
+            <div className="hero-badge">
+              <Sparkles size={16} /> Premium Expense Tracking
             </div>
-            <button
-              className="create-button"
-              onClick={() => setShowCreateForm(true)}
-            >
-              <Plus size={20} />
-              Create New Group
-            </button>
+            <h1>UtangPH</h1>
+            <p>Expense sharing made simple, elegant, and stress-free. Welcome to the future of collaborative finance management.</p>
+            
+            <div className="hero-actions">
+              <button className="btn-premium" onClick={() => setShowCreateForm(true)}>
+                <Plus size={20} />
+                Create New Group
+              </button>
+            </div>
           </div>
 
           {groups.length === 0 ? (
             <div className="empty-state">
               <div className="empty-icon">
-                <Users size={64} />
+                <Wallet size={64} />
               </div>
               <h2>No groups yet</h2>
               <p>Create your first group to start tracking expenses with friends</p>
-              <button
-                className="empty-cta-button"
-                onClick={() => setShowCreateForm(true)}
-              >
-                <Plus size={20} />
-                Create Your First Group
-              </button>
             </div>
           ) : (
             <div className="cards-grid">
@@ -126,18 +120,19 @@ function GroupSelection({ onGroupSelect }) {
                   onClick={() => handleGroupClick(group)}
                 >
                   <div className="card-icon">
-                    <Users size={32} />
+                    <CreditCard size={32} />
                   </div>
                   <div className="card-content">
                     <h3>{group.name}</h3>
                     <div className="card-info">
                       <span className="member-count">
+                        <Users size={14} />
                         {group.memberCount} {group.memberCount === 1 ? 'member' : 'members'}
                       </span>
                     </div>
                   </div>
                   <div className="card-action">
-                    <ArrowRight size={20} />
+                    <ArrowRight size={24} />
                   </div>
                 </div>
               ))}
@@ -150,8 +145,8 @@ function GroupSelection({ onGroupSelect }) {
                   <Plus size={32} />
                 </div>
                 <div className="card-content">
-                  <h3>Create New Group</h3>
-                  <p>Start tracking expenses</p>
+                  <h3>Create Group</h3>
+                  <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '14px' }}>Start tracking expenses</p>
                 </div>
               </div>
             </div>
@@ -161,12 +156,12 @@ function GroupSelection({ onGroupSelect }) {
         <div className="password-modal-overlay">
           <div className="password-modal">
             <div className="modal-icon">
-              <Lock size={48} />
+              <Lock size={40} />
             </div>
             
             <div className="modal-header">
               <h2>{selectedGroup.name}</h2>
-              <p>{selectedGroup.memberCount} {selectedGroup.memberCount === 1 ? 'member' : 'members'}</p>
+              <p>{selectedGroup.memberCount} {selectedGroup.memberCount === 1 ? 'member' : 'members'} • Private Group</p>
             </div>
 
             <form onSubmit={handlePasswordSubmit} className="password-form">
@@ -185,6 +180,7 @@ function GroupSelection({ onGroupSelect }) {
 
               {error && (
                 <div className="error-message">
+                  <Activity size={18} />
                   <span>{error}</span>
                 </div>
               )}
@@ -258,7 +254,6 @@ function CreateGroupForm({ onCancel, onSuccess, API_URL }) {
       const data = await response.json()
 
       if (response.ok) {
-        // Store group info in localStorage
         localStorage.setItem('currentGroup', JSON.stringify(data))
         onSuccess(data)
       } else {
@@ -273,63 +268,66 @@ function CreateGroupForm({ onCancel, onSuccess, API_URL }) {
   }
 
   return (
-    <div className="group-selection-container">
-      <div className="group-selection-card">
-        <div className="group-selection-header">
-          <h1>Create New Group</h1>
-          <p>Set up a new expense tracking group</p>
+    <div className="group-selection-container" style={{ justifyContent: 'center' }}>
+      <div className="create-group-form-container">
+        <div className="modal-icon" style={{ background: 'linear-gradient(135deg, rgba(52, 211, 153, 0.2) 0%, rgba(16, 185, 129, 0.2) 100%)', borderColor: 'rgba(52, 211, 153, 0.3)', color: '#34d399' }}>
+          <Plus size={40} />
+        </div>
+        
+        <div className="modal-header">
+          <h2>Create New Group</h2>
+          <p>Set up a private space for shared expenses</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="create-group-form">
-          <div className="form-group">
-            <label htmlFor="groupName">Group Name</label>
+        <form onSubmit={handleSubmit} className="password-form">
+          <div className="input-wrapper">
+            <Users size={20} className="input-icon" />
             <input
               type="text"
               id="groupName"
               value={groupName}
               onChange={(e) => setGroupName(e.target.value)}
-              placeholder="e.g., EOG CONDO, Family Expenses"
+              placeholder="e.g., Beach Trip, Appartment"
               required
               autoFocus
             />
           </div>
 
-          <div className="form-group">
-            <label htmlFor="password">
-              <Lock size={18} />
-              Password
-            </label>
+          <div className="input-wrapper">
+            <Lock size={20} className="input-icon" />
             <input
               type="password"
               id="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Set a password for this group"
+              placeholder="Set a secure password"
               required
             />
           </div>
 
-          <div className="form-group">
-            <label htmlFor="confirmPassword">
-              <Lock size={18} />
-              Confirm Password
-            </label>
+          <div className="input-wrapper">
+            <Lock size={20} className="input-icon" />
             <input
               type="password"
               id="confirmPassword"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Re-enter password"
+              placeholder="Confirm password"
               required
             />
           </div>
 
-          {error && <div className="error-message">{error}</div>}
+          {error && (
+            <div className="error-message">
+              <Activity size={18} />
+              <span>{error}</span>
+            </div>
+          )}
 
-          <div className="form-actions">
+          <div className="modal-actions">
             <button
               type="button"
-              className="btn-secondary"
+              className="btn-cancel"
               onClick={onCancel}
               disabled={loading}
             >
@@ -337,7 +335,7 @@ function CreateGroupForm({ onCancel, onSuccess, API_URL }) {
             </button>
             <button
               type="submit"
-              className="btn-primary"
+              className="btn-submit"
               disabled={loading || !groupName || !password || !confirmPassword}
             >
               {loading ? 'Creating...' : 'Create Group'}
