@@ -13,20 +13,20 @@ function ExpenseList({ expenses, members, onRefresh }) {
     if (!expense.payments || !Array.isArray(expense.payments)) {
       return false
     }
-    
+
     const payment = expense.payments.find(p => {
       if (!p || !p.memberId) return false
       const paymentMemberId = typeof p.memberId === 'object' && p.memberId !== null ? p.memberId._id : p.memberId
       return paymentMemberId === memberId
     })
-    
+
     return payment ? payment.paid : false
   }
 
   // Create a matrix showing who owes whom - memoize for performance
   const { balances, matrix } = useMemo(() => {
     const balances = {}
-    
+
     // Initialize balances
     members.filter(member => member != null).forEach(member => {
       balances[member._id] = { name: member.name, balance: 0 }
@@ -37,12 +37,12 @@ function ExpenseList({ expenses, members, onRefresh }) {
       if (!expense.splitWith || expense.splitWith.length === 0) return
       const sharePerPerson = expense.amount / expense.splitWith.length
       const paidById = typeof expense.paidBy === 'object' ? expense.paidBy._id : expense.paidBy
-      
+
       // Person who paid gets credited
       if (balances[paidById]) {
         balances[paidById].balance += expense.amount
       }
-      
+
       // People who split the expense get debited
       expense.splitWith.forEach(member => {
         if (!member) return
@@ -67,17 +67,17 @@ function ExpenseList({ expenses, members, onRefresh }) {
       if (!expense.splitWith || expense.splitWith.length === 0) return
       const sharePerPerson = expense.amount / expense.splitWith.length
       const paidById = typeof expense.paidBy === 'object' ? expense.paidBy._id : expense.paidBy
-      
+
       expense.splitWith.forEach(member => {
         if (!member) return
         const memberId = typeof member === 'object' ? member._id : member
-        
+
         // Only add to debt if:
         // 1. Not the payer
         // 2. Payment hasn't been marked as complete
         if (memberId !== paidById && matrix[memberId] && matrix[memberId][paidById] !== undefined) {
           const isPaid = getPaymentStatus(expense, memberId)
-          
+
           // If not paid, add to debt
           if (!isPaid) {
             matrix[memberId][paidById] += sharePerPerson
@@ -104,7 +104,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
     const fromOwesToTransactions = expenses.filter(expense => {
       const paidById = typeof expense.paidBy === 'object' ? expense.paidBy._id : expense.paidBy
       if (paidById !== toMemberId) return false
-      
+
       return expense.splitWith.some(member => {
         const memberId = typeof member === 'object' ? member._id : member
         return memberId === fromMemberId && !getPaymentStatus(expense, memberId)
@@ -122,7 +122,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
     const toOwesFromTransactions = expenses.filter(expense => {
       const paidById = typeof expense.paidBy === 'object' ? expense.paidBy._id : expense.paidBy
       if (paidById !== fromMemberId) return false
-      
+
       return expense.splitWith.some(member => {
         const memberId = typeof member === 'object' ? member._id : member
         return memberId === toMemberId && !getPaymentStatus(expense, memberId)
@@ -146,14 +146,14 @@ function ExpenseList({ expenses, members, onRefresh }) {
 
   const handleMarkAsPaid = async () => {
     if (!paymentModal) return
-    
+
     setProcessing(true)
     try {
       // Find all unpaid expenses where fromId owes toId
       const fromOwesToExpenses = expenses.filter(expense => {
         const paidById = typeof expense.paidBy === 'object' ? expense.paidBy._id : expense.paidBy
         if (paidById !== paymentModal.toId) return false
-        
+
         // Check if fromId is in splitWith and hasn't paid
         return expense.splitWith.some(member => {
           const memberId = typeof member === 'object' ? member._id : member
@@ -165,7 +165,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
       const toOwesFromExpenses = expenses.filter(expense => {
         const paidById = typeof expense.paidBy === 'object' ? expense.paidBy._id : expense.paidBy
         if (paidById !== paymentModal.fromId) return false
-        
+
         // Check if toId is in splitWith and hasn't paid
         return expense.splitWith.some(member => {
           const memberId = typeof member === 'object' ? member._id : member
@@ -242,7 +242,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
             <small style={{ color: '#64748b' }}>Items tracked</small>
           </div>
         </div>
-        
+
         <div className="stat-card">
           <div className="stat-icon">
             <CreditCard size={24} />
@@ -253,7 +253,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
             <small style={{ color: '#64748b' }}>All expenses</small>
           </div>
         </div>
-        
+
         <div className="stat-card">
           <div className="stat-icon">
             <ArrowRightLeft size={24} />
@@ -264,7 +264,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
             <small style={{ color: '#64748b' }}>Participants</small>
           </div>
         </div>
-        
+
         <div className="stat-card">
           <div className="stat-icon">
             <BarChart3 size={24} />
@@ -284,7 +284,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
         <div className="card-header">
           <h2><TrendingUp size={28} style={{ display: 'inline-block', marginRight: '8px' }} /> Who Owes Whom</h2>
         </div>
-        
+
         <div className="summary-section">
           <div className="table-container">
             <table className="matrix-table">
@@ -302,7 +302,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
               <tbody>
                 {members.map(fromMember => {
                   const totalOwes = Object.values(matrix[fromMember._id] || {}).reduce((sum, val) => sum + val, 0)
-                  
+
                   // Calculate how much this person will collect (what others owe them)
                   let willCollect = 0
                   members.forEach(otherMember => {
@@ -310,17 +310,17 @@ function ExpenseList({ expenses, members, onRefresh }) {
                       willCollect += matrix[otherMember._id]?.[fromMember._id] || 0
                     }
                   })
-                  
+
                   const netBalance = willCollect - totalOwes
-                  
+
                   return (
                     <tr key={fromMember._id}>
                       <td className="person-name"><strong>{fromMember.name}</strong></td>
                       {members.map(toMember => {
                         const amount = matrix[fromMember._id]?.[toMember._id] || 0
                         return (
-                          <td 
-                            key={toMember._id} 
+                          <td
+                            key={toMember._id}
                             className={`matrix-cell ${amount > 0 ? 'has-debt' : ''}`}
                             data-label={toMember.name}
                           >
@@ -453,21 +453,21 @@ function ExpenseList({ expenses, members, onRefresh }) {
                 totalPaid: 0
               }
             })
-            
+
             expenses.forEach(expense => {
               const paidById = typeof expense.paidBy === 'object' ? expense.paidBy._id : expense.paidBy
               if (memberExpenses[paidById]) {
                 memberExpenses[paidById].totalPaid += expense.amount
               }
             })
-            
+
             return Object.entries(memberExpenses)
               .sort((a, b) => b[1].totalPaid - a[1].totalPaid)
               .map(([id, data]) => (
                 <div key={id} className="balance-card">
                   <div className="balance-name">{data.name}</div>
-                  <div 
-                    className="balance-amount" 
+                  <div
+                    className="balance-amount"
                     style={{ color: '#667eea' }}
                   >
                     ₱{data.totalPaid.toFixed(2)}
@@ -494,7 +494,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
                 <X size={20} />
               </button>
             </div>
-            
+
             <div className="modal-body">
               <div className="payment-details">
                 <div className="detail-row">
@@ -569,11 +569,11 @@ function ExpenseList({ expenses, members, onRefresh }) {
                 <X size={20} />
               </button>
             </div>
-            
+
             <div className="modal-body" style={{ overflowY: 'auto', flex: 1 }}>
-              <div className="payment-details" style={{ marginBottom: '1.5rem', padding: '1rem', background: '#f8fafc', borderRadius: '8px' }}>
+              <div className="payment-details" style={{ marginBottom: '1.5rem', padding: '1rem', background: 'var(--color-secondary)', borderRadius: '8px' }}>
                 <div className="detail-row" style={{ flexDirection: 'column', gap: '0.5rem', alignItems: 'center' }}>
-                  <span style={{ fontSize: '0.95rem', color: '#64748b' }}>Net Settlement:</span>
+                  <span style={{ fontSize: '0.95rem', color: 'var(--color-gray-400)' }}>Net Settlement:</span>
                   <strong style={{ color: 'var(--color-primary)', fontSize: '1.3rem', textAlign: 'center' }}>
                     {transactionsModal.fromName} pays {transactionsModal.toName}: ₱{transactionsModal.amount.toFixed(2)}
                   </strong>
@@ -586,7 +586,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
                   {transactionsModal.fromName} owes {transactionsModal.toName}: ₱{transactionsModal.transactions.totalOwed.toFixed(2)}
                 </h3>
                 {transactionsModal.transactions.fromOwesTo.length > 0 ? (
-                  <div className="table-container" style={{ maxHeight: '200px', overflow: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+                  <div className="table-container" style={{ maxHeight: '200px', overflow: 'auto', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }}>
                     <table className="expense-table" style={{ fontSize: '0.8rem' }}>
                       <thead>
                         <tr>
@@ -623,7 +623,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
                   {transactionsModal.toName} owes {transactionsModal.fromName}: ₱{transactionsModal.transactions.totalReceives.toFixed(2)}
                 </h3>
                 {transactionsModal.transactions.toOwesFrom.length > 0 ? (
-                  <div className="table-container" style={{ maxHeight: '200px', overflow: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+                  <div className="table-container" style={{ maxHeight: '200px', overflow: 'auto', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }}>
                     <table className="expense-table" style={{ fontSize: '0.8rem' }}>
                       <thead>
                         <tr>
@@ -655,7 +655,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
               </div>
 
               {/* Net calculation */}
-              <div style={{ borderTop: '2px solid var(--color-primary)', paddingTop: '1rem', marginTop: '1rem', background: '#f8fafc', padding: '1rem', borderRadius: '8px' }}>
+              <div style={{ borderTop: '2px solid var(--color-primary)', paddingTop: '1rem', marginTop: '1rem', background: 'var(--color-secondary)', padding: '1rem', borderRadius: '8px' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.9rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span>{transactionsModal.fromName} owes:</span>
@@ -665,7 +665,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
                     <span>{transactionsModal.toName} owes:</span>
                     <strong style={{ color: '#10b981' }}>-₱{transactionsModal.transactions.totalReceives.toFixed(2)}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '2px solid #e2e8f0', paddingTop: '0.75rem', marginTop: '0.5rem', fontSize: '1.1rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '0.75rem', marginTop: '0.5rem', fontSize: '1.1rem' }}>
                     <strong>Net Amount:</strong>
                     <strong style={{ color: 'var(--color-primary)' }}>₱{(transactionsModal.transactions.totalOwed - transactionsModal.transactions.totalReceives).toFixed(2)}</strong>
                   </div>
@@ -710,10 +710,10 @@ function ExpenseList({ expenses, members, onRefresh }) {
                 <X size={20} />
               </button>
             </div>
-            
+
             <div className="modal-body">
               <p className="modal-question">Mark this payment as completed?</p>
-              
+
               <div className="payment-details">
                 <div className="detail-row">
                   <span>From:</span>
