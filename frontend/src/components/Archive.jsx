@@ -10,7 +10,7 @@ function Archive({ expenses, members, onRefresh }) {
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [sortBy, setSortBy] = useState('date-desc') // date-desc, date-asc, amount-desc, amount-asc
-  const [confirmReverse, setConfirmReverse] = useState(null) // { expenseId, memberId, memberName, amount, description }
+  const [confirmReverse, setConfirmReverse] = useState(null)
   const [processing, setProcessing] = useState(false)
   const [displayCount, setDisplayCount] = useState(20) // Start with 20 transactions
   const ITEMS_PER_PAGE = 20
@@ -171,7 +171,6 @@ function Archive({ expenses, members, onRefresh }) {
     setDisplayCount(ITEMS_PER_PAGE)
   }
 
-  // Reverse payment
   const handleReversePayment = async () => {
     if (!confirmReverse) return
     
@@ -497,6 +496,7 @@ function Archive({ expenses, members, onRefresh }) {
           </div>
         </div>
       )}
+
     </div>
   )
 }

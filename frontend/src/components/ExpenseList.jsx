@@ -23,6 +23,16 @@ function ExpenseList({ expenses, members, onRefresh }) {
     return payment ? payment.paid : false
   }
 
+  const getPartialAmount = (expense, memberId) => {
+    if (!expense.payments || !Array.isArray(expense.payments)) return 0
+    const payment = expense.payments.find(p => {
+      if (!p || !p.memberId) return false
+      const pId = typeof p.memberId === 'object' ? p.memberId._id : p.memberId
+      return pId === memberId
+    })
+    return payment ? (payment.partialAmount || 0) : 0
+  }
+
   // Create a matrix showing who owes whom - memoize for performance
   const { balances, matrix } = useMemo(() => {
     const balances = {}
@@ -78,9 +88,10 @@ function ExpenseList({ expenses, members, onRefresh }) {
         if (memberId !== paidById && matrix[memberId] && matrix[memberId][paidById] !== undefined) {
           const isPaid = getPaymentStatus(expense, memberId)
 
-          // If not paid, add to debt
+          // If not paid, add to debt (minus any partial already paid)
           if (!isPaid) {
-            matrix[memberId][paidById] += sharePerPerson
+            const partial = getPartialAmount(expense, memberId)
+            matrix[memberId][paidById] += Math.max(0, sharePerPerson - partial)
           }
         }
       })
@@ -149,24 +160,19 @@ function ExpenseList({ expenses, members, onRefresh }) {
 
     setProcessing(true)
     try {
-      // Find all unpaid expenses where fromId owes toId
+      // Mark all related expense shares as fully paid
       const fromOwesToExpenses = expenses.filter(expense => {
         const paidById = typeof expense.paidBy === 'object' ? expense.paidBy._id : expense.paidBy
         if (paidById !== paymentModal.toId) return false
-
-        // Check if fromId is in splitWith and hasn't paid
         return expense.splitWith.some(member => {
           const memberId = typeof member === 'object' ? member._id : member
           return memberId === paymentModal.fromId && !getPaymentStatus(expense, memberId)
         })
       })
 
-      // Find all unpaid expenses where toId owes fromId (reverse direction)
       const toOwesFromExpenses = expenses.filter(expense => {
         const paidById = typeof expense.paidBy === 'object' ? expense.paidBy._id : expense.paidBy
         if (paidById !== paymentModal.fromId) return false
-
-        // Check if toId is in splitWith and hasn't paid
         return expense.splitWith.some(member => {
           const memberId = typeof member === 'object' ? member._id : member
           return memberId === paymentModal.toId && !getPaymentStatus(expense, memberId)
@@ -182,31 +188,24 @@ function ExpenseList({ expenses, members, onRefresh }) {
         return
       }
 
-      // Mark all expenses in both directions as paid
       for (const expense of fromOwesToExpenses) {
-        await fetch(
-          `${API_URL}/expenses/${expense._id}/payment/${paymentModal.fromId}`,
-          {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ paid: true })
-          }
-        )
+        await fetch(`${API_URL}/expenses/${expense._id}/payment/${paymentModal.fromId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paid: true })
+        })
       }
 
       for (const expense of toOwesFromExpenses) {
-        await fetch(
-          `${API_URL}/expenses/${expense._id}/payment/${paymentModal.toId}`,
-          {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ paid: true })
-          }
-        )
+        await fetch(`${API_URL}/expenses/${expense._id}/payment/${paymentModal.toId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paid: true })
+        })
       }
 
       if (onRefresh) await onRefresh()
-      alert(`Payment confirmed!\n${paymentModal.fromName} paid ${paymentModal.toName} ₱${paymentModal.amount.toFixed(2)}\n\n${allUnpaidExpenses.length} expense(s) marked as paid (both directions settled).`)
+      alert(`Payment confirmed!\n${paymentModal.fromName} paid ${paymentModal.toName} ₱${paymentModal.amount.toFixed(2)}\n\n${allUnpaidExpenses.length} expense(s) marked as paid.`)
       setPaymentModal(null)
     } catch (error) {
       console.error('Error marking payment:', error)
@@ -535,7 +534,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
               <button
                 className="btn-primary"
                 onClick={() => {
-                  setPaymentModal(selectionModal)
+                  setPaymentModal({ ...selectionModal })
                   setSelectionModal(null)
                 }}
                 style={{ width: '100%' }}
@@ -684,7 +683,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
               <button
                 className="btn-primary"
                 onClick={() => {
-                  setPaymentModal(transactionsModal)
+                  setPaymentModal({ ...transactionsModal })
                   setTransactionsModal(null)
                 }}
               >

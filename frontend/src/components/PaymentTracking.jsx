@@ -14,6 +14,7 @@ function PaymentTracking({ expenses = [], members = [], onRefresh }) {
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
 
   const [updatingPayment, setUpdatingPayment] = useState(null)
+  const [customAmounts, setCustomAmounts] = useState({}) // key: `${expenseId}-${memberId}`
   const [sortBy, setSortBy] = useState('date')
   const [filterStatus, setFilterStatus] = useState('all')
   const [filterPayer, setFilterPayer] = useState('all')
@@ -32,6 +33,35 @@ function PaymentTracking({ expenses = [], members = [], onRefresh }) {
         }
       )
       if (response.ok && onRefresh) {
+        await onRefresh()
+      }
+    } catch (error) {
+      console.error('Error updating payment status:', error)
+      alert('Failed to update payment status. Please try again.')
+    } finally {
+      setUpdatingPayment(null)
+    }
+  }
+
+  const handleCustomPayment = async (expenseId, memberId, shareAmount) => {
+    const key = `${expenseId}-${memberId}`
+    const val = parseFloat(customAmounts[key])
+    if (!val || isNaN(val) || val <= 0) return
+    setUpdatingPayment(key)
+    try {
+      const body = val >= shareAmount
+        ? { paid: true, partialAmount: 0 }
+        : { partialAmount: val }
+      const response = await fetch(
+        `${API_URL}/expenses/${expenseId}/payment/${memberId}`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        }
+      )
+      if (response.ok && onRefresh) {
+        setCustomAmounts(prev => { const next = { ...prev }; delete next[key]; return next })
         await onRefresh()
       }
     } catch (error) {
@@ -376,10 +406,18 @@ function PaymentTracking({ expenses = [], members = [], onRefresh }) {
                       const isPaid = getPaymentStatus(expense, memberId)
                       const isUpdating = updatingPayment === `${expense._id}-${memberId}`
                       const isPayer = memberId === paidById
+                      const customKey = `${expense._id}-${memberId}`
+                      const existingPartial = (() => {
+                        const p = expense.payments?.find(pay => {
+                          const pId = typeof pay.memberId === 'object' ? pay.memberId._id : pay.memberId
+                          return pId === memberId
+                        })
+                        return p?.partialAmount || 0
+                      })()
 
                       return (
-                        <div key={memberId} className={`payment-member-item ${isPaid ? 'paid' : 'unpaid'} ${isPayer ? 'is-payer' : ''}`}>
-                          <label className="payment-checkbox-label">
+                        <div key={memberId} className={`payment-member-item ${isPaid ? 'paid' : 'unpaid'} ${isPayer ? 'is-payer' : ''}`} style={{ width: '100%', flexWrap: 'nowrap' }}>
+                          <label className="payment-checkbox-label" style={{ flexShrink: 0, minWidth: '80px' }}>
                             <input
                               type="checkbox"
                               checked={isPaid || isPayer}
@@ -389,7 +427,50 @@ function PaymentTracking({ expenses = [], members = [], onRefresh }) {
                             <span className="payment-member-name">{memberName}</span>
                             {isPayer && <span className="payer-badge">Payer</span>}
                           </label>
-                          <span className="payment-member-amount">₱{sharePerPerson.toFixed(2)}</span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
+                            {!isPaid && !isPayer && (
+                              <>
+                                <input
+                                  type="number"
+                                  min="0.01"
+                                  step="0.01"
+                                  placeholder={existingPartial > 0 ? `paid ₱${existingPartial.toFixed(2)}` : `₱${sharePerPerson.toFixed(2)}`}
+                                  value={customAmounts[customKey] || ''}
+                                  onChange={e => setCustomAmounts(prev => ({ ...prev, [customKey]: e.target.value }))}
+                                  onKeyDown={e => e.key === 'Enter' && handleCustomPayment(expense._id, memberId, sharePerPerson)}
+                                  disabled={isUpdating}
+                                  style={{
+                                    width: '110px',
+                                    padding: '0.2rem 0.4rem',
+                                    borderRadius: '6px',
+                                    border: `1px solid ${existingPartial > 0 ? '#f59e0b' : 'var(--color-border, #374151)'}`,
+                                    background: 'transparent',
+                                    color: 'var(--color-text, #f9fafb)',
+                                    fontSize: '0.8rem',
+                                    textAlign: 'right',
+                                    outline: 'none'
+                                  }}
+                                />
+                                <button
+                                  onClick={() => handleCustomPayment(expense._id, memberId, sharePerPerson)}
+                                  disabled={isUpdating || !customAmounts[customKey]}
+                                  style={{
+                                    padding: '0.2rem 0.6rem',
+                                    borderRadius: '6px',
+                                    border: 'none',
+                                    background: customAmounts[customKey] ? 'var(--color-primary, #667eea)' : '#374151',
+                                    color: 'white',
+                                    fontSize: '0.75rem',
+                                    cursor: customAmounts[customKey] ? 'pointer' : 'not-allowed',
+                                    whiteSpace: 'nowrap'
+                                  }}
+                                >
+                                  {isUpdating ? '...' : 'Pay'}
+                                </button>
+                              </>
+                            )}
+                            <span className="payment-member-amount">₱{sharePerPerson.toFixed(2)}</span>
+                          </div>
                         </div>
                       )
                     })}
@@ -400,6 +481,7 @@ function PaymentTracking({ expenses = [], members = [], onRefresh }) {
           )}
         </div>
       </div>
+
     </div>
   )
 }
