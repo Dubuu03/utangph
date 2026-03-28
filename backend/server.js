@@ -6,6 +6,7 @@ import connectDB from './config/db.js'
 import groupRoutes from './routes/groupRoutes.js'
 import memberRoutes from './routes/memberRoutes.js'
 import expenseRoutes from './routes/expenseRoutes.js'
+import paymentRoutes from './routes/paymentRoutes.js'
 
 dotenv.config()
 
@@ -34,6 +35,7 @@ connectDB()
 app.use('/api/groups', groupRoutes)
 app.use('/api/members', memberRoutes)
 app.use('/api/expenses', expenseRoutes)
+app.use('/api/payments', paymentRoutes)
 
 app.get('/', (req, res) => {
   res.json({ message: 'UtangPH API is running' })

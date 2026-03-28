@@ -10,7 +10,7 @@ import {
   Search
 } from 'lucide-react'
 
-function PaymentTracking({ expenses = [], members = [], onRefresh }) {
+function PaymentTracking({ expenses = [], members = [], payments = [], onRefresh }) {
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
 
   const [updatingPayment, setUpdatingPayment] = useState(null)
@@ -400,6 +400,34 @@ function PaymentTracking({ expenses = [], members = [], onRefresh }) {
           )}
         </div>
       </div>
+
+      {/* Custom Partial Payments History */}
+      {payments.length > 0 && (
+        <div className="card">
+          <div className="card-header">
+            <h2><CheckCircle size={28} /> Custom Payment History</h2>
+          </div>
+          <div className="payment-tracking-list">
+            {payments.map(payment => {
+              const fromName = typeof payment.fromId === 'object' ? payment.fromId.name : members.find(m => m?._id === payment.fromId)?.name || 'Unknown'
+              const toName = typeof payment.toId === 'object' ? payment.toId.name : members.find(m => m?._id === payment.toId)?.name || 'Unknown'
+              return (
+                <div key={payment._id} className="payment-tracking-item" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <div>
+                    <strong>{fromName}</strong>
+                    <span style={{ color: 'var(--color-gray-400)', margin: '0 0.5rem' }}>paid</span>
+                    <strong>{toName}</strong>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--color-gray-400)', marginTop: '0.25rem' }}>
+                      {new Date(payment.date || payment.createdAt).toLocaleString()}
+                    </div>
+                  </div>
+                  <span style={{ color: 'var(--color-primary)', fontWeight: 700, fontSize: '1.1rem' }}>₱{payment.amount.toFixed(2)}</span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

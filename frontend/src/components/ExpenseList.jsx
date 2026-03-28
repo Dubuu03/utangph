@@ -1,7 +1,7 @@
 import { TrendingUp, ArrowRightLeft, CreditCard, BarChart3, CheckCircle, X, List } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
-function ExpenseList({ expenses, members, onRefresh }) {
+function ExpenseList({ expenses, members, payments = [], groupId, onRefresh }) {
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
   const [selectionModal, setSelectionModal] = useState(null)
   const [paymentModal, setPaymentModal] = useState(null)
@@ -87,8 +87,17 @@ function ExpenseList({ expenses, members, onRefresh }) {
       })
     })
 
+    // Subtract custom partial payments from matrix
+    payments.forEach(payment => {
+      const fromId = typeof payment.fromId === 'object' ? payment.fromId._id : payment.fromId
+      const toId = typeof payment.toId === 'object' ? payment.toId._id : payment.toId
+      if (matrix[fromId] && matrix[fromId][toId] !== undefined) {
+        matrix[fromId][toId] = Math.max(0, matrix[fromId][toId] - payment.amount)
+      }
+    })
+
     return { balances, matrix }
-  }, [expenses, members])
+  }, [expenses, members, payments])
 
   const handlePayClick = (fromMemberId, toMemberId, amount, fromName, toName) => {
     setPaymentModal({
@@ -96,7 +105,8 @@ function ExpenseList({ expenses, members, onRefresh }) {
       toId: toMemberId,
       amount: amount,
       fromName: fromName,
-      toName: toName
+      toName: toName,
+      groupId
     })
     setCustomAmount('')
   }
@@ -151,24 +161,109 @@ function ExpenseList({ expenses, members, onRefresh }) {
 
     setProcessing(true)
     try {
-      // Find all unpaid expenses where fromId owes toId
+      const parsedCustom = customAmount && !isNaN(parseFloat(customAmount)) ? parseFloat(customAmount) : null
+
+      if (parsedCustom !== null) {
+        // Post the new custom payment
+        const res = await fetch(`${API_URL}/payments`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            groupId: paymentModal.groupId,
+            fromId: paymentModal.fromId,
+            toId: paymentModal.toId,
+            amount: parsedCustom
+          })
+        })
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}))
+          throw new Error(err.message || 'Failed to record payment')
+        }
+        const newPayment = await res.json()
+
+        // Get all existing custom payments fromId→toId (before this one)
+        const existingCustom = payments.filter(p => {
+          const pFrom = typeof p.fromId === 'object' ? p.fromId._id : p.fromId
+          const pTo = typeof p.toId === 'object' ? p.toId._id : p.toId
+          return pFrom === paymentModal.fromId && pTo === paymentModal.toId
+        })
+        const totalCustom = existingCustom.reduce((s, p) => s + p.amount, 0) + parsedCustom
+
+        // Get unpaid expense shares fromId owes toId, sorted by share ASC
+        const unpaidExpenses = expenses.filter(expense => {
+          const paidById = typeof expense.paidBy === 'object' ? expense.paidBy._id : expense.paidBy
+          if (paidById !== paymentModal.toId) return false
+          return expense.splitWith.some(member => {
+            const memberId = typeof member === 'object' ? member._id : member
+            return memberId === paymentModal.fromId && !getPaymentStatus(expense, memberId)
+          })
+        })
+        const getShare = (e) => e.amount / e.splitWith.length
+        const sorted = [...unpaidExpenses].sort((a, b) => getShare(a) - getShare(b))
+
+        let remaining = totalCustom
+        const toMarkAsPaid = []
+        for (const expense of sorted) {
+          const share = getShare(expense)
+          if (share <= remaining + 0.01) {
+            toMarkAsPaid.push(expense)
+            remaining -= share
+          }
+        }
+
+        if (toMarkAsPaid.length > 0) {
+          // Mark covered expenses as paid
+          for (const expense of toMarkAsPaid) {
+            await fetch(`${API_URL}/expenses/${expense._id}/payment/${paymentModal.fromId}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ paid: true })
+            })
+          }
+          // Delete all custom payment records (converted to expense payments)
+          for (const p of existingCustom) {
+            await fetch(`${API_URL}/payments/${p._id}`, { method: 'DELETE' })
+          }
+          await fetch(`${API_URL}/payments/${newPayment._id}`, { method: 'DELETE' })
+
+          // If leftover remains, create a new partial payment for it
+          if (remaining > 0.01) {
+            await fetch(`${API_URL}/payments`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                groupId: paymentModal.groupId,
+                fromId: paymentModal.fromId,
+                toId: paymentModal.toId,
+                amount: remaining
+              })
+            })
+          }
+          if (onRefresh) await onRefresh()
+          alert(`Payment recorded!\n${paymentModal.fromName} paid ${paymentModal.toName} ₱${parsedCustom.toFixed(2)}\n\n${toMarkAsPaid.length} expense(s) automatically marked as paid.`)
+        } else {
+          if (onRefresh) await onRefresh()
+          alert(`Payment recorded!\n${paymentModal.fromName} paid ${paymentModal.toName} ₱${parsedCustom.toFixed(2)}`)
+        }
+
+        setCustomAmount('')
+        setPaymentModal(null)
+        return
+      }
+
+      // No custom amount: mark all related expense shares as fully paid
       const fromOwesToExpenses = expenses.filter(expense => {
         const paidById = typeof expense.paidBy === 'object' ? expense.paidBy._id : expense.paidBy
         if (paidById !== paymentModal.toId) return false
-
-        // Check if fromId is in splitWith and hasn't paid
         return expense.splitWith.some(member => {
           const memberId = typeof member === 'object' ? member._id : member
           return memberId === paymentModal.fromId && !getPaymentStatus(expense, memberId)
         })
       })
 
-      // Find all unpaid expenses where toId owes fromId (reverse direction)
       const toOwesFromExpenses = expenses.filter(expense => {
         const paidById = typeof expense.paidBy === 'object' ? expense.paidBy._id : expense.paidBy
         if (paidById !== paymentModal.fromId) return false
-
-        // Check if toId is in splitWith and hasn't paid
         return expense.splitWith.some(member => {
           const memberId = typeof member === 'object' ? member._id : member
           return memberId === paymentModal.toId && !getPaymentStatus(expense, memberId)
@@ -184,47 +279,24 @@ function ExpenseList({ expenses, members, onRefresh }) {
         return
       }
 
-      const getShare = (expense) => expense.amount / expense.splitWith.length
-      const parsedCustom = customAmount && !isNaN(parseFloat(customAmount)) ? parseFloat(customAmount) : null
-
-      let expensesToMark = []
-      let reverseToMark = []
-
-      if (parsedCustom !== null) {
-        // Only mark expenses up to the custom amount (largest shares first)
-        const sorted = [...fromOwesToExpenses].sort((a, b) => getShare(b) - getShare(a))
-        let remaining = parsedCustom
-        for (const expense of sorted) {
-          const share = getShare(expense)
-          if (share <= remaining + 0.01) {
-            expensesToMark.push({ expense, memberId: paymentModal.fromId })
-            remaining -= share
-          }
-          if (remaining <= 0.01) break
-        }
-      } else {
-        // Mark all in both directions
-        fromOwesToExpenses.forEach(e => expensesToMark.push({ expense: e, memberId: paymentModal.fromId }))
-        toOwesFromExpenses.forEach(e => reverseToMark.push({ expense: e, memberId: paymentModal.toId }))
+      for (const expense of fromOwesToExpenses) {
+        await fetch(`${API_URL}/expenses/${expense._id}/payment/${paymentModal.fromId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paid: true })
+        })
       }
 
-      for (const { expense, memberId } of [...expensesToMark, ...reverseToMark]) {
-        await fetch(
-          `${API_URL}/expenses/${expense._id}/payment/${memberId}`,
-          {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ paid: true })
-          }
-        )
+      for (const expense of toOwesFromExpenses) {
+        await fetch(`${API_URL}/expenses/${expense._id}/payment/${paymentModal.toId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paid: true })
+        })
       }
-
-      const markedTotal = expensesToMark.reduce((sum, { expense }) => sum + getShare(expense), 0)
-        + reverseToMark.reduce((sum, { expense }) => sum + getShare(expense), 0)
-      const totalCount = expensesToMark.length + reverseToMark.length
 
       if (onRefresh) await onRefresh()
-      alert(`Payment confirmed!\n${paymentModal.fromName} paid ${paymentModal.toName} ₱${markedTotal.toFixed(2)}\n\n${totalCount} expense(s) marked as paid.`)
+      alert(`Payment confirmed!\n${paymentModal.fromName} paid ${paymentModal.toName} ₱${paymentModal.amount.toFixed(2)}\n\n${allUnpaidExpenses.length} expense(s) marked as paid.`)
       setCustomAmount('')
       setPaymentModal(null)
     } catch (error) {
@@ -425,7 +497,8 @@ function ExpenseList({ expenses, members, onRefresh }) {
                                     toId: toMember._id,
                                     amount: netAmount,
                                     fromName: fromMember.name,
-                                    toName: toMember.name
+                                    toName: toMember.name,
+                                    groupId
                                   })}
                                   title="View options"
                                 >
@@ -554,7 +627,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
               <button
                 className="btn-primary"
                 onClick={() => {
-                  setPaymentModal(selectionModal)
+                  setPaymentModal({ ...selectionModal, groupId })
                   setSelectionModal(null)
                 }}
                 style={{ width: '100%' }}
@@ -703,7 +776,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
               <button
                 className="btn-primary"
                 onClick={() => {
-                  setPaymentModal(transactionsModal)
+                  setPaymentModal({ ...transactionsModal, groupId })
                   setTransactionsModal(null)
                 }}
               >

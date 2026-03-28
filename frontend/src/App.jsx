@@ -15,12 +15,14 @@ function App() {
   const [currentGroup, setCurrentGroup] = useState(null)
   const [expenses, setExpenses] = useState([])
   const [members, setMembers] = useState([])
+  const [payments, setPayments] = useState([])
   const [currentPage, setCurrentPage] = useState('settlement')
   
   // Track which data has been loaded to avoid refetching
   const [loadedData, setLoadedData] = useState({
     members: false,
-    expenses: false
+    expenses: false,
+    payments: false
   })
   
   // Track loading state
@@ -60,6 +62,11 @@ function App() {
     if (needsExpenses && !loadedData.expenses) {
       fetchExpenses()
     }
+
+    // Fetch payments if needed and not already loaded
+    if (needsExpenses && !loadedData.payments) {
+      fetchPayments()
+    }
   }, [currentGroup, currentPage, loadedData])
 
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
@@ -84,6 +91,21 @@ function App() {
       setIsLoading(prev => ({ ...prev, members: false }))
     }
   }, [currentGroup, loadedData.members, API_URL])
+
+  const fetchPayments = useCallback(async (forceRefresh = false) => {
+    if (!currentGroup) return
+    if (loadedData.payments && !forceRefresh) return
+    try {
+      const response = await fetch(`${API_URL}/payments?groupId=${currentGroup._id}`)
+      if (response.ok) {
+        const data = await response.json()
+        setPayments(data)
+        setLoadedData(prev => ({ ...prev, payments: true }))
+      }
+    } catch (error) {
+      console.error('Error fetching payments:', error)
+    }
+  }, [currentGroup, loadedData.payments, API_URL])
 
   const fetchExpenses = useCallback(async (forceRefresh = false) => {
     if (!currentGroup) return
@@ -142,22 +164,24 @@ function App() {
     setCurrentGroup(group)
     localStorage.setItem('currentGroup', JSON.stringify(group))
     // Reset loaded data cache when switching groups
-    setLoadedData({ members: false, expenses: false })
+    setLoadedData({ members: false, expenses: false, payments: false })
     setMembers([])
     setExpenses([])
+    setPayments([])
   }
 
   const handleLogout = () => {
     setCurrentGroup(null)
     setMembers([])
     setExpenses([])
-    setLoadedData({ members: false, expenses: false })
+    setPayments([])
+    setLoadedData({ members: false, expenses: false, payments: false })
     localStorage.removeItem('currentGroup')
   }
 
   // Wrapper functions to force refresh
   const handleRefreshMembers = () => fetchMembers(true)
-  const handleRefreshExpenses = () => fetchExpenses(true)
+  const handleRefreshExpenses = () => { fetchExpenses(true); fetchPayments(true) }
 
   // Show group selection if no group is selected
   if (!currentGroup) {
@@ -213,6 +237,8 @@ function App() {
             <ExpenseList 
               expenses={expenses} 
               members={members}
+              payments={payments}
+              groupId={currentGroup._id}
               onRefresh={handleRefreshExpenses}
             />
           )}
@@ -221,6 +247,7 @@ function App() {
             <Archive 
               expenses={expenses} 
               members={members}
+              payments={payments}
               onRefresh={handleRefreshExpenses}
             />
           )}
@@ -229,6 +256,7 @@ function App() {
             <PaymentTracking 
               expenses={expenses} 
               members={members}
+              payments={payments}
               onRefresh={handleRefreshExpenses}
             />
           )}
