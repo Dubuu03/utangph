@@ -1,13 +1,12 @@
 import { TrendingUp, ArrowRightLeft, CreditCard, BarChart3, CheckCircle, X, List } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
-function ExpenseList({ expenses, members, payments = [], groupId, onRefresh }) {
+function ExpenseList({ expenses, members, onRefresh }) {
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
   const [selectionModal, setSelectionModal] = useState(null)
   const [paymentModal, setPaymentModal] = useState(null)
   const [transactionsModal, setTransactionsModal] = useState(null)
   const [processing, setProcessing] = useState(false)
-  const [customAmount, setCustomAmount] = useState('')
 
   // Helper function to check if a payment has been made
   const getPaymentStatus = (expense, memberId) => {
@@ -22,6 +21,16 @@ function ExpenseList({ expenses, members, payments = [], groupId, onRefresh }) {
     })
 
     return payment ? payment.paid : false
+  }
+
+  const getPartialAmount = (expense, memberId) => {
+    if (!expense.payments || !Array.isArray(expense.payments)) return 0
+    const payment = expense.payments.find(p => {
+      if (!p || !p.memberId) return false
+      const pId = typeof p.memberId === 'object' ? p.memberId._id : p.memberId
+      return pId === memberId
+    })
+    return payment ? (payment.partialAmount || 0) : 0
   }
 
   // Create a matrix showing who owes whom - memoize for performance
@@ -79,25 +88,17 @@ function ExpenseList({ expenses, members, payments = [], groupId, onRefresh }) {
         if (memberId !== paidById && matrix[memberId] && matrix[memberId][paidById] !== undefined) {
           const isPaid = getPaymentStatus(expense, memberId)
 
-          // If not paid, add to debt
+          // If not paid, add to debt (minus any partial already paid)
           if (!isPaid) {
-            matrix[memberId][paidById] += sharePerPerson
+            const partial = getPartialAmount(expense, memberId)
+            matrix[memberId][paidById] += Math.max(0, sharePerPerson - partial)
           }
         }
       })
     })
 
-    // Subtract custom partial payments from matrix
-    payments.forEach(payment => {
-      const fromId = typeof payment.fromId === 'object' ? payment.fromId._id : payment.fromId
-      const toId = typeof payment.toId === 'object' ? payment.toId._id : payment.toId
-      if (matrix[fromId] && matrix[fromId][toId] !== undefined) {
-        matrix[fromId][toId] = Math.max(0, matrix[fromId][toId] - payment.amount)
-      }
-    })
-
     return { balances, matrix }
-  }, [expenses, members, payments])
+  }, [expenses, members])
 
   const handlePayClick = (fromMemberId, toMemberId, amount, fromName, toName) => {
     setPaymentModal({
@@ -105,10 +106,8 @@ function ExpenseList({ expenses, members, payments = [], groupId, onRefresh }) {
       toId: toMemberId,
       amount: amount,
       fromName: fromName,
-      toName: toName,
-      groupId
+      toName: toName
     })
-    setCustomAmount('')
   }
 
   const getTransactionsBetween = (fromMemberId, toMemberId) => {
@@ -161,97 +160,7 @@ function ExpenseList({ expenses, members, payments = [], groupId, onRefresh }) {
 
     setProcessing(true)
     try {
-      const parsedCustom = customAmount && !isNaN(parseFloat(customAmount)) ? parseFloat(customAmount) : null
-
-      if (parsedCustom !== null) {
-        // Post the new custom payment
-        const res = await fetch(`${API_URL}/payments`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            groupId: paymentModal.groupId,
-            fromId: paymentModal.fromId,
-            toId: paymentModal.toId,
-            amount: parsedCustom
-          })
-        })
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}))
-          throw new Error(err.message || 'Failed to record payment')
-        }
-        const newPayment = await res.json()
-
-        // Get all existing custom payments fromId→toId (before this one)
-        const existingCustom = payments.filter(p => {
-          const pFrom = typeof p.fromId === 'object' ? p.fromId._id : p.fromId
-          const pTo = typeof p.toId === 'object' ? p.toId._id : p.toId
-          return pFrom === paymentModal.fromId && pTo === paymentModal.toId
-        })
-        const totalCustom = existingCustom.reduce((s, p) => s + p.amount, 0) + parsedCustom
-
-        // Get unpaid expense shares fromId owes toId, sorted by share ASC
-        const unpaidExpenses = expenses.filter(expense => {
-          const paidById = typeof expense.paidBy === 'object' ? expense.paidBy._id : expense.paidBy
-          if (paidById !== paymentModal.toId) return false
-          return expense.splitWith.some(member => {
-            const memberId = typeof member === 'object' ? member._id : member
-            return memberId === paymentModal.fromId && !getPaymentStatus(expense, memberId)
-          })
-        })
-        const getShare = (e) => e.amount / e.splitWith.length
-        const sorted = [...unpaidExpenses].sort((a, b) => getShare(a) - getShare(b))
-
-        let remaining = totalCustom
-        const toMarkAsPaid = []
-        for (const expense of sorted) {
-          const share = getShare(expense)
-          if (share <= remaining + 0.01) {
-            toMarkAsPaid.push(expense)
-            remaining -= share
-          }
-        }
-
-        if (toMarkAsPaid.length > 0) {
-          // Mark covered expenses as paid
-          for (const expense of toMarkAsPaid) {
-            await fetch(`${API_URL}/expenses/${expense._id}/payment/${paymentModal.fromId}`, {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ paid: true })
-            })
-          }
-          // Delete all custom payment records (converted to expense payments)
-          for (const p of existingCustom) {
-            await fetch(`${API_URL}/payments/${p._id}`, { method: 'DELETE' })
-          }
-          await fetch(`${API_URL}/payments/${newPayment._id}`, { method: 'DELETE' })
-
-          // If leftover remains, create a new partial payment for it
-          if (remaining > 0.01) {
-            await fetch(`${API_URL}/payments`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                groupId: paymentModal.groupId,
-                fromId: paymentModal.fromId,
-                toId: paymentModal.toId,
-                amount: remaining
-              })
-            })
-          }
-          if (onRefresh) await onRefresh()
-          alert(`Payment recorded!\n${paymentModal.fromName} paid ${paymentModal.toName} ₱${parsedCustom.toFixed(2)}\n\n${toMarkAsPaid.length} expense(s) automatically marked as paid.`)
-        } else {
-          if (onRefresh) await onRefresh()
-          alert(`Payment recorded!\n${paymentModal.fromName} paid ${paymentModal.toName} ₱${parsedCustom.toFixed(2)}`)
-        }
-
-        setCustomAmount('')
-        setPaymentModal(null)
-        return
-      }
-
-      // No custom amount: mark all related expense shares as fully paid
+      // Mark all related expense shares as fully paid
       const fromOwesToExpenses = expenses.filter(expense => {
         const paidById = typeof expense.paidBy === 'object' ? expense.paidBy._id : expense.paidBy
         if (paidById !== paymentModal.toId) return false
@@ -297,7 +206,6 @@ function ExpenseList({ expenses, members, payments = [], groupId, onRefresh }) {
 
       if (onRefresh) await onRefresh()
       alert(`Payment confirmed!\n${paymentModal.fromName} paid ${paymentModal.toName} ₱${paymentModal.amount.toFixed(2)}\n\n${allUnpaidExpenses.length} expense(s) marked as paid.`)
-      setCustomAmount('')
       setPaymentModal(null)
     } catch (error) {
       console.error('Error marking payment:', error)
@@ -497,8 +405,7 @@ function ExpenseList({ expenses, members, payments = [], groupId, onRefresh }) {
                                     toId: toMember._id,
                                     amount: netAmount,
                                     fromName: fromMember.name,
-                                    toName: toMember.name,
-                                    groupId
+                                    toName: toMember.name
                                   })}
                                   title="View options"
                                 >
@@ -627,7 +534,7 @@ function ExpenseList({ expenses, members, payments = [], groupId, onRefresh }) {
               <button
                 className="btn-primary"
                 onClick={() => {
-                  setPaymentModal({ ...selectionModal, groupId })
+                  setPaymentModal({ ...selectionModal })
                   setSelectionModal(null)
                 }}
                 style={{ width: '100%' }}
@@ -776,7 +683,7 @@ function ExpenseList({ expenses, members, payments = [], groupId, onRefresh }) {
               <button
                 className="btn-primary"
                 onClick={() => {
-                  setPaymentModal({ ...transactionsModal, groupId })
+                  setPaymentModal({ ...transactionsModal })
                   setTransactionsModal(null)
                 }}
               >
@@ -815,34 +722,11 @@ function ExpenseList({ expenses, members, payments = [], groupId, onRefresh }) {
                   <span>To:</span>
                   <strong>{paymentModal.toName}</strong>
                 </div>
-                <div className="detail-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '0.5rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
-                    <span>Amount:</span>
-                    <strong style={{ color: 'var(--color-primary)', fontSize: '1.25rem' }}>
-                      ₱{paymentModal.amount.toFixed(2)}
-                    </strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
-                    <input
-                      type="number"
-                      min="0.01"
-                      step="0.01"
-                      placeholder="Custom amount"
-                      value={customAmount}
-                      onChange={(e) => setCustomAmount(e.target.value)}
-                      style={{
-                        width: '140px',
-                        padding: '0.3rem 0.5rem',
-                        borderRadius: '8px',
-                        border: '1px solid var(--color-border, #374151)',
-                        background: 'transparent',
-                        color: 'var(--color-text, #f9fafb)',
-                        fontSize: '0.85rem',
-                        outline: 'none',
-                        textAlign: 'right',
-                      }}
-                    />
-                  </div>
+                <div className="detail-row">
+                  <span>Amount:</span>
+                  <strong style={{ color: 'var(--color-primary)', fontSize: '1.25rem' }}>
+                    ₱{paymentModal.amount.toFixed(2)}
+                  </strong>
                 </div>
               </div>
 

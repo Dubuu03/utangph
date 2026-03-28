@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react'
 import { Archive as ArchiveIcon, Calendar, User, DollarSign, Search, Filter, RotateCcw, CheckCircle, AlertCircle, X, ChevronDown } from 'lucide-react'
 
-function Archive({ expenses, members, payments = [], onRefresh }) {
+function Archive({ expenses, members, onRefresh }) {
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
   const [searchQuery, setSearchQuery] = useState('')
   const [filterMember, setFilterMember] = useState('all')
@@ -11,7 +11,6 @@ function Archive({ expenses, members, payments = [], onRefresh }) {
   const [endDate, setEndDate] = useState('')
   const [sortBy, setSortBy] = useState('date-desc') // date-desc, date-asc, amount-desc, amount-asc
   const [confirmReverse, setConfirmReverse] = useState(null)
-  const [confirmReverseCustom, setConfirmReverseCustom] = useState(null)
   const [processing, setProcessing] = useState(false)
   const [displayCount, setDisplayCount] = useState(20) // Start with 20 transactions
   const ITEMS_PER_PAGE = 20
@@ -170,30 +169,6 @@ function Archive({ expenses, members, payments = [], onRefresh }) {
   // Reset pagination when filters change
   const resetPagination = () => {
     setDisplayCount(ITEMS_PER_PAGE)
-  }
-
-  // Reverse payment
-  const handleReverseCustomPayment = async () => {
-    if (!confirmReverseCustom) return
-    setProcessing(true)
-    try {
-      const response = await fetch(`${API_URL}/payments/${confirmReverseCustom._id}`, {
-        method: 'DELETE'
-      })
-      if (response.ok) {
-        if (onRefresh) await onRefresh()
-        alert(`Payment reversed!\n₱${confirmReverseCustom.amount.toFixed(2)} from ${confirmReverseCustom.fromName} to ${confirmReverseCustom.toName} has been removed.`)
-        setConfirmReverseCustom(null)
-      } else {
-        const err = await response.json()
-        alert(`Failed to reverse: ${err.message || 'Unknown error'}`)
-      }
-    } catch (error) {
-      console.error('Error reversing custom payment:', error)
-      alert('Failed to reverse payment. Please try again.')
-    } finally {
-      setProcessing(false)
-    }
   }
 
   const handleReversePayment = async () => {
@@ -462,43 +437,6 @@ function Archive({ expenses, members, payments = [], onRefresh }) {
         </div>
       )}
 
-      {/* Custom Partial Payments */}
-      {payments.length > 0 && (
-        <div className="card">
-          <h2><CheckCircle size={24} style={{ display: 'inline-block', marginRight: '8px', verticalAlign: 'middle' }} />Custom Payment History</h2>
-          <div className="archive-list">
-            {payments.map(payment => {
-              const fromName = typeof payment.fromId === 'object' ? payment.fromId.name : members.find(m => m?._id === payment.fromId)?.name || 'Unknown'
-              const toName = typeof payment.toId === 'object' ? payment.toId.name : members.find(m => m?._id === payment.toId)?.name || 'Unknown'
-              return (
-                <div key={payment._id} className="archive-item" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-                  <div className="archive-item-info">
-                    <strong>{fromName}</strong>
-                    <span style={{ color: 'var(--color-gray-400)', margin: '0 0.4rem' }}>paid</span>
-                    <strong>{toName}</strong>
-                    <div className="archive-item-meta" style={{ marginTop: '0.25rem' }}>
-                      <Calendar size={13} style={{ display: 'inline', marginRight: '4px' }} />
-                      {new Date(payment.date || payment.createdAt).toLocaleString()}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <span style={{ color: 'var(--color-primary)', fontWeight: 700, fontSize: '1.1rem' }}>₱{payment.amount.toFixed(2)}</span>
-                    <button
-                      className="reverse-btn"
-                      onClick={() => setConfirmReverseCustom({ ...payment, fromName, toName })}
-                      title="Reverse this payment"
-                    >
-                      <RotateCcw size={16} />
-                      Reverse
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
       {/* Reverse Confirmation Modal */}
       {confirmReverse && (
         <div className="modal-overlay" onClick={() => !processing && setConfirmReverse(null)}>
@@ -559,48 +497,6 @@ function Archive({ expenses, members, payments = [], onRefresh }) {
         </div>
       )}
 
-      {/* Custom Payment Reverse Confirmation Modal */}
-      {confirmReverseCustom && (
-        <div className="modal-overlay" onClick={() => !processing && setConfirmReverseCustom(null)}>
-          <div className="modal-content reverse-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <AlertCircle size={48} color="#f59e0b" />
-              <h2>Reverse Payment</h2>
-            </div>
-            <div className="modal-body">
-              <p className="warning-text">Are you sure you want to reverse this payment?</p>
-              <div className="reverse-details">
-                <div className="detail-row">
-                  <span>From:</span>
-                  <strong>{confirmReverseCustom.fromName}</strong>
-                </div>
-                <div className="detail-row">
-                  <span>To:</span>
-                  <strong>{confirmReverseCustom.toName}</strong>
-                </div>
-                <div className="detail-row">
-                  <span>Amount:</span>
-                  <strong>₱{confirmReverseCustom.amount.toFixed(2)}</strong>
-                </div>
-              </div>
-              <div className="warning-box">
-                <AlertCircle size={20} />
-                <p>This will remove the payment record and restore the owed amount in the summary.</p>
-              </div>
-            </div>
-            <div className="modal-actions">
-              <button className="btn-secondary" onClick={() => setConfirmReverseCustom(null)} disabled={processing}>
-                <X size={18} />
-                Cancel
-              </button>
-              <button className="btn-danger" onClick={handleReverseCustomPayment} disabled={processing}>
-                <RotateCcw size={18} />
-                {processing ? 'Reversing...' : 'Reverse Payment'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

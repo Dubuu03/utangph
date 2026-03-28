@@ -187,7 +187,7 @@ router.patch('/:id/payment/:memberId', async (req, res) => {
     }
 
     const memberId = req.params.memberId
-    const { paid } = req.body
+    const { paid, partialAmount } = req.body
 
     // Find existing payment record
     const paymentIndex = expense.payments.findIndex(
@@ -195,15 +195,19 @@ router.patch('/:id/payment/:memberId', async (req, res) => {
     )
 
     if (paymentIndex >= 0) {
-      // Update existing payment record
-      expense.payments[paymentIndex].paid = paid
-      expense.payments[paymentIndex].paidDate = paid ? new Date() : null
+      if (paid !== undefined) {
+        expense.payments[paymentIndex].paid = paid
+        expense.payments[paymentIndex].paidDate = paid ? new Date() : null
+      }
+      if (partialAmount !== undefined) {
+        expense.payments[paymentIndex].partialAmount = partialAmount
+      }
     } else {
-      // Add new payment record
       expense.payments.push({
         memberId,
-        paid,
-        paidDate: paid ? new Date() : null
+        paid: paid || false,
+        paidDate: paid ? new Date() : null,
+        partialAmount: partialAmount || 0
       })
     }
 
