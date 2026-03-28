@@ -42,6 +42,10 @@ const expenseSchema = new mongoose.Schema({
     },
     paidDate: {
       type: Date
+    },
+    partialAmount: {
+      type: Number,
+      default: 0
     }
   }]
 }, {

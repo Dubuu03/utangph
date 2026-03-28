@@ -5,6 +5,7 @@ function SettlementSummary({ expenses, members, onRefresh }) {
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
   const [paymentModal, setPaymentModal] = useState(null)
   const [processing, setProcessing] = useState(false)
+  const [customAmount, setCustomAmount] = useState('')
 
   // Helper function to check if a payment has been made
   const getPaymentStatus = (expense, memberId) => {
@@ -142,6 +143,7 @@ function SettlementSummary({ expenses, members, onRefresh }) {
 
   const handlePaymentClick = (settlement) => {
     setPaymentModal(settlement)
+    setCustomAmount('')
   }
 
   const handleMarkAsPaid = async () => {
@@ -161,8 +163,28 @@ function SettlementSummary({ expenses, members, onRefresh }) {
         })
       })
 
-      // Mark all as paid
-      for (const expense of unpaidExpenses) {
+      const getShare = (expense) => expense.amount / expense.splitWith.length
+      const parsedCustom = customAmount && !isNaN(parseFloat(customAmount)) ? parseFloat(customAmount) : null
+
+      let expensesToMark = unpaidExpenses
+
+      if (parsedCustom !== null) {
+        // Only mark expenses up to the custom amount (largest shares first)
+        const sorted = [...unpaidExpenses].sort((a, b) => getShare(b) - getShare(a))
+        let remaining = parsedCustom
+        expensesToMark = []
+        for (const expense of sorted) {
+          const share = getShare(expense)
+          if (share <= remaining + 0.01) {
+            expensesToMark.push(expense)
+            remaining -= share
+          }
+          if (remaining <= 0.01) break
+        }
+      }
+
+      // Mark selected expenses as paid
+      for (const expense of expensesToMark) {
         await fetch(
           `${API_URL}/expenses/${expense._id}/payment/${paymentModal.fromId}`,
           {
@@ -173,8 +195,11 @@ function SettlementSummary({ expenses, members, onRefresh }) {
         )
       }
 
+      const markedTotal = expensesToMark.reduce((sum, expense) => sum + getShare(expense), 0)
+
       if (onRefresh) await onRefresh()
-      alert(`Payment confirmed!\n${paymentModal.from} paid ${paymentModal.to} ₱${paymentModal.amount.toFixed(2)}`)
+      alert(`Payment confirmed!\n${paymentModal.from} paid ${paymentModal.to} ₱${markedTotal.toFixed(2)}`)
+      setCustomAmount('')
       setPaymentModal(null)
     } catch (error) {
       console.error('Error marking payment:', error)
@@ -359,11 +384,34 @@ function SettlementSummary({ expenses, members, onRefresh }) {
                   <span>To:</span>
                   <strong>{paymentModal.to}</strong>
                 </div>
-                <div className="detail-row">
-                  <span>Amount:</span>
-                  <strong style={{ color: 'var(--color-primary)', fontSize: '1.25rem' }}>
-                    ₱{paymentModal.amount.toFixed(2)}
-                  </strong>
+                <div className="detail-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                    <span>Amount:</span>
+                    <strong style={{ color: 'var(--color-primary)', fontSize: '1.25rem' }}>
+                      ₱{paymentModal.amount.toFixed(2)}
+                    </strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      placeholder="Custom amount"
+                      value={customAmount}
+                      onChange={(e) => setCustomAmount(e.target.value)}
+                      style={{
+                        width: '140px',
+                        padding: '0.3rem 0.5rem',
+                        borderRadius: '8px',
+                        border: '1px solid var(--color-border, #374151)',
+                        background: 'transparent',
+                        color: 'var(--color-text, #f9fafb)',
+                        fontSize: '0.85rem',
+                        outline: 'none',
+                        textAlign: 'right',
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
 
