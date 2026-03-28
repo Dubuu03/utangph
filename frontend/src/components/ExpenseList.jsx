@@ -7,6 +7,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
   const [paymentModal, setPaymentModal] = useState(null)
   const [transactionsModal, setTransactionsModal] = useState(null)
   const [processing, setProcessing] = useState(false)
+  const [customAmount, setCustomAmount] = useState('')
 
   // Helper function to check if a payment has been made
   const getPaymentStatus = (expense, memberId) => {
@@ -97,6 +98,7 @@ function ExpenseList({ expenses, members, onRefresh }) {
       fromName: fromName,
       toName: toName
     })
+    setCustomAmount('')
   }
 
   const getTransactionsBetween = (fromMemberId, toMemberId) => {
@@ -182,10 +184,33 @@ function ExpenseList({ expenses, members, onRefresh }) {
         return
       }
 
-      // Mark all expenses in both directions as paid
-      for (const expense of fromOwesToExpenses) {
+      const getShare = (expense) => expense.amount / expense.splitWith.length
+      const parsedCustom = customAmount && !isNaN(parseFloat(customAmount)) ? parseFloat(customAmount) : null
+
+      let expensesToMark = []
+      let reverseToMark = []
+
+      if (parsedCustom !== null) {
+        // Only mark expenses up to the custom amount (largest shares first)
+        const sorted = [...fromOwesToExpenses].sort((a, b) => getShare(b) - getShare(a))
+        let remaining = parsedCustom
+        for (const expense of sorted) {
+          const share = getShare(expense)
+          if (share <= remaining + 0.01) {
+            expensesToMark.push({ expense, memberId: paymentModal.fromId })
+            remaining -= share
+          }
+          if (remaining <= 0.01) break
+        }
+      } else {
+        // Mark all in both directions
+        fromOwesToExpenses.forEach(e => expensesToMark.push({ expense: e, memberId: paymentModal.fromId }))
+        toOwesFromExpenses.forEach(e => reverseToMark.push({ expense: e, memberId: paymentModal.toId }))
+      }
+
+      for (const { expense, memberId } of [...expensesToMark, ...reverseToMark]) {
         await fetch(
-          `${API_URL}/expenses/${expense._id}/payment/${paymentModal.fromId}`,
+          `${API_URL}/expenses/${expense._id}/payment/${memberId}`,
           {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
@@ -194,19 +219,13 @@ function ExpenseList({ expenses, members, onRefresh }) {
         )
       }
 
-      for (const expense of toOwesFromExpenses) {
-        await fetch(
-          `${API_URL}/expenses/${expense._id}/payment/${paymentModal.toId}`,
-          {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ paid: true })
-          }
-        )
-      }
+      const markedTotal = expensesToMark.reduce((sum, { expense }) => sum + getShare(expense), 0)
+        + reverseToMark.reduce((sum, { expense }) => sum + getShare(expense), 0)
+      const totalCount = expensesToMark.length + reverseToMark.length
 
       if (onRefresh) await onRefresh()
-      alert(`Payment confirmed!\n${paymentModal.fromName} paid ${paymentModal.toName} ₱${paymentModal.amount.toFixed(2)}\n\n${allUnpaidExpenses.length} expense(s) marked as paid (both directions settled).`)
+      alert(`Payment confirmed!\n${paymentModal.fromName} paid ${paymentModal.toName} ₱${markedTotal.toFixed(2)}\n\n${totalCount} expense(s) marked as paid.`)
+      setCustomAmount('')
       setPaymentModal(null)
     } catch (error) {
       console.error('Error marking payment:', error)
@@ -723,11 +742,34 @@ function ExpenseList({ expenses, members, onRefresh }) {
                   <span>To:</span>
                   <strong>{paymentModal.toName}</strong>
                 </div>
-                <div className="detail-row">
-                  <span>Amount:</span>
-                  <strong style={{ color: 'var(--color-primary)', fontSize: '1.25rem' }}>
-                    ₱{paymentModal.amount.toFixed(2)}
-                  </strong>
+                <div className="detail-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                    <span>Amount:</span>
+                    <strong style={{ color: 'var(--color-primary)', fontSize: '1.25rem' }}>
+                      ₱{paymentModal.amount.toFixed(2)}
+                    </strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      placeholder="Custom amount"
+                      value={customAmount}
+                      onChange={(e) => setCustomAmount(e.target.value)}
+                      style={{
+                        width: '140px',
+                        padding: '0.3rem 0.5rem',
+                        borderRadius: '8px',
+                        border: '1px solid var(--color-border, #374151)',
+                        background: 'transparent',
+                        color: 'var(--color-text, #f9fafb)',
+                        fontSize: '0.85rem',
+                        outline: 'none',
+                        textAlign: 'right',
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
 
